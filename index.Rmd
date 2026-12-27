@@ -1,0 +1,1453 @@
+---
+title: ""
+author: |
+  Ekaterina Dyachenko (edyachenko@eu.spb.ru)<br>
+  Maxim Dmitriev (mdmitriev@eu.spb.ru)<br>
+  Arthur Pecherskikh (apecherskikh@eu.spb.ru)<br>
+  *European University at St. Petersburg*
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    theme: flatly
+    highlight: tango
+    toc: false
+---
+
+
+```{css, echo=FALSE}
+h1.title { display: none; }
+```
+
+
+```{r, message=F, warning=F, include=F}
+knitr::opts_chunk$set(
+  echo = FALSE,    # Hides the source code
+  message = FALSE, # Hides messages (like library loading text)
+  warning = FALSE,  # Hides warning messages
+  cache = TRUE
+)
+```
+
+```{r}
+library(tidyverse)
+library(data.table)
+library(xlsx)
+library(DT)
+library(plotly)
+library(kableExtra)
+library(ggalluvial)
+library(maps)
+library(rnaturalearth)
+library(rnaturalearthdata)
+library(gt)
+library(fixest)
+library(zoo)
+```
+
+
+
+
+<style>
+.quote-switch {
+  margin: 1.5em 0;
+}
+
+/* Hide the actual radio inputs */
+.quote-switch input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Style the labels as buttons */
+.quote-switch label {
+  display: inline-block;
+  padding: 5px 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: #f0f0f0;
+  cursor: pointer;
+  font-size: 0.9em;
+  margin-right: 4px;
+  user-select: none;
+}
+
+/* Only show the active quote */
+.quote-switch blockquote {
+  display: none;
+  border-left: 4px solid #ccc;
+  padding-left: 1em;
+  margin-top: 0.75em;
+  margin-left: 0;
+  color: #333;
+}
+
+/* Reveal the matching blockquote */
+.quote-switch input.orig:checked ~ blockquote.orig,
+.quote-switch input.en:checked   ~ blockquote.en {
+  display: block;
+}
+
+/* Highlight the active button */
+.quote-switch input.orig:checked ~ label.orig,
+.quote-switch input.en:checked   ~ label.en {
+  background: #333;
+  color: #fff;
+  border-color: #333;
+}
+</style>
+
+<div class="quote-switch">
+  <input type="radio" name="quote1" id="quote1-en" class="en" checked>
+  <input type="radio" name="quote1" id="quote1-orig"   class="orig">
+  <label for="quote1-en"   class="en">English preface</label>
+  <label for="quote1-orig" class="orig">Russian preface</label>
+  <blockquote class="orig">
+    <p>
+    Это онлайн-приложение к публикациям о динамике научного признания в отношениях между российскими учеными и их западными коллегами после 2022 года. Нас интересовало, повлиял ли этот «естественный эксперимент» (участниками которого, к сожалению, стали все мы) на то, как ученые по обе стороны вновь возникшего «железного занавеса» стали по-разному распределять научное признание (традиционно измеряемое количеством цитирований). Ниже представлено два исследования (одно из них также приводится в переводе на русский язык), в которых рассматриваются обе группы исследователей и свойственные им практики цитирования.
+
+Работа была поддержана Российским научным фондом (номер проекта: [25-28-01490](https://rscf.ru/project/25-28-01490/)).
+
+Екатерина Дьяченко (edyachenko@eu.spb.ru)<br>
+Максим Дмитриев (mdmitriev@eu.spb.ru)<br>
+Артур Печерских (apecherskikh@eu.spb.ru)<br>
+*Центр институционального анализа науки и образования,<br>Европейский университет в Санкт-Петербурге, Россия*<br>
+15 декабря 2026 года
+</p>
+</blockquote>
+<blockquote class="en">
+    <p>
+    This page supplements the papers on dynamics of scientific recognition between the Russian scholars and their Western colleagues following the 2022. We are interested whether this natural experiment (which we are all, unfortunately, a part of) affected the ways scientistis on each side of the newly imagined iron curtian start to allocate the scientific merit (traditionally measured via the citaton counts) differently. Below are two studies (one of which is duplicated in Russian translation) that investigate both groups and their corresponding citation practices.
+
+The work was supported by the Russian Science Foundation (project No: [25-28-01490](https://rscf.ru/project/25-28-01490/)).
+
+Ekaterina Dyachenko (edyachenko@eu.spb.ru)<br>
+Maxim Dmitriev (mdmitriev@eu.spb.ru)<br>
+Arthur Pecherskikh (apecherskikh@eu.spb.ru)<br>
+*Center for Institutional Analysis of Science and Education,<br>European University at St. Petersburg, Russia*<br>
+2026, December 15
+    </p>
+  </blockquote>
+</div>
+
+
+
+
+```{r, message=F, warning=F, include=F}
+knitr::opts_chunk$set(
+  echo = FALSE,    # Hides the source code
+  message = FALSE, # Hides messages (like library loading text)
+  warning = FALSE,  # Hides warning messages
+  cache = TRUE
+)
+```
+
+```{r}
+library(tidyverse)
+library(data.table)
+library(plotly)
+library(kableExtra)
+library(ggalluvial)
+library(xlsx)
+```
+
+
+## {.tabset}
+
+
+### Russian scientists cited abroad (ru)
+
+> **<...> (2027) Beyond Scientific Merit? The Impact of Geopolitical Alignments on the Citation of Russian Research. Journal X. XX(X), XXX-XXX.**
+
+
+**Аннотация**<br>
+В этой части исследования изучалось, повлияло ли ухудшение отношений России с рядом стран после эскалации войны в Украине в 2022 году на цитирование российских научных публикаций мировым научным сообществом. Анализ основан на данных из академической базы *Scopus* о цитировании российских статей, опубликованных в зарубежных научных журналах в 2015–2019 годах в восьми предметных областях. Мы сравниваем цитирования со стороны исследователей из стран, которые российское правительство относит к категории "недружественных", с цитированиями этих же работ, полученными из остальных стран ("дружественные/нейтральные"). Гипотеза исследования: ухудшение отношений между Россией и рядом стран отразилось в снижении цитирования российских научных работ в этой группе стран. Метод проверки гипотезы: оценка статистической модели разности разностей (difference-in-difference).
+
+
+Нажмите на кнопки ниже, чтобы ознакомиться с конкретными элементами статьи.
+
+<details>
+<summary>**Данные и методы**</summary>
+
+
+
+Массив включает публикации исследователей, связанных с российскими организациями, которые вышли в период с 2015 по 2019 год в восьми предметных областях, представленных в базе данных *Scopus*. Предметные области были определены в соответствии с классификацией Scopus All Science Journal Classification (ASJC):
+
+  - Экономика и эконометрика / Economics and Econometrics
+  - Политология и международные отношения / Political Science and International Relations
+  - Онкология / Oncology
+  - Кардиология и сердечно-сосудистая медицина / Cardiology and Cardiovascular Medicine
+  - Фармакология / Pharmacology
+  - Океанография / Oceanography
+  - Науки об атмосфере / Atmospheric Science
+  - Загрязнение окружающей среды / Pollution
+
+
+В массив вошли документы четырех типов: статьи, обзоры, письма и заметки. Данные были получены из Scopus в апреле 2025 года.
+
+
+```{r}
+#fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/малый рнф кати д/07-12-2026 прошлые новые доделки/отчет по гранту/additional-files-to-load/table-share-aff-by-disciplines.csv") %>% 
+#  datatable()
+
+fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/малый рнф кати д/07-12-2026 прошлые новые доделки/отчет по гранту/additional-files-to-load/table-share-aff-by-disciplines.csv") %>%
+  
+  left_join(fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/малый рнф кати д/07-12-2026 прошлые новые доделки/отчет по гранту/additional-files-to-load/table-share-aff-by-disciplines.csv") %>% 
+  pivot_longer(cols = c("Ru Lead Art in Rus. Journal",
+                        "Ru Lead Art in Non-Rus. Journal",
+                        "Non-Rus. Lead Art in Non-Rus. Journal",
+                        "Non-Rus. Lead Art in Rus. Journal"),
+               names_to = "group",
+               values_to = "value") %>% 
+  mutate(value = as.numeric(str_squish(str_remove_all(value, " \\(.+")))) %>% 
+  group_by(our_domain) %>%
+  summarise(total = sum(value))) %>% 
+  
+  `colnames<-`(c("Область", "Росс. лидир. автор и росс. журнал",
+                 "Росс. лидир. автор и заруб. журнал", "Заруб. лидир. автор и заруб. журнал", "Заруб. лидир. автор и росс. журнал", "Все публикации")) %>% 
+  kable(caption = 'Характеристики публикационного массива, включенного в анализ: число публикаций, по областям науки и по группе "лидирующие авторы / журналы". К лидирующим отнесены первый и ответственный (corresponding)  авторы публикации.',
+        position = "left") %>% 
+  kable_styling(full_width = F) #%>% 
+  #footnote(
+  #  general = "К лидирующим отнесены первый и ответственный (corresponding)  авторы публикации.",
+  #  general_title = "",
+  #  footnote_as_chunk = TRUE
+  #)
+```
+
+
+В группу "недружественных" включены страны, упомянутые в Распоряжении Правительства РФ от 05.03.2022 № 430-р (в ред. от 29.10.2022) «Об утверждении перечня иностранных государств и территорий, совершающих в отношении Российской Федерации, российских юридических лиц и физических лиц недружественные действия».
+
+Распределение стран по группам "недружественные" (красные), "дружественные/нейтральные" (зеленые).
+
+
+```{r, fig.align="center"}
+knitr::include_graphics("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/малый рнф кати д/07-12-2026 прошлые новые доделки/карта врагов/countries-mapped2.jpg")
+```
+
+
+</details>
+
+***
+
+<details>
+<summary>**Общие тренды цитирования (российские vs мировые публикации)**</summary>
+
+
+Динамика цитирований, полученных мировыми и российскими публикациями, относительные приращения.
+
+
+```{r}
+trends <- read.xlsx("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/малый рнф кати д/07-12-2026 прошлые новые доделки/перерисовка мировых трендов/world-vs-russia-deltas.xlsx",
+                    sheetIndex = 1)
+
+years <- 2015:2019
+
+gallery <- purrr::map_dfr(years, function(i) {
+
+  p <- trends %>% 
+    filter(year == i) %>% 
+    mutate(type = ifelse(type == "russia", "Russia", "World")) %>%
+    select(field, type, year, str_c("X", i:2026)) %>% 
+    pivot_longer(
+      cols = str_c("X", i:2026),
+      names_to = "citing_year",
+      values_to = "n_citations"
+    ) %>% 
+    filter(!citing_year %in% str_c("X", c(as.character(i), "2026"))) %>% 
+    mutate(citing_year = as.numeric(str_remove_all(citing_year, "X"))) %>% 
+    mutate(normalize.by = ifelse(citing_year == i + 1, n_citations, NA)) %>% 
+    fill(normalize.by, .direction = "down") %>% 
+    mutate(delta2016 = (n_citations - normalize.by) / normalize.by) %>% 
+
+    ggplot(aes(citing_year, delta2016, color = type)) +
+    geom_line(alpha = 0.5, linewidth = 1.1) +
+    facet_wrap(~field, nrow = 2) +
+    theme_bw() +
+    geom_hline(yintercept = 0, linetype = "dashed") +
+    geom_vline(xintercept = 2022, linetype = "dashed") +
+    scale_x_continuous(breaks = seq(i + 1, 2025, 3)) +
+    scale_color_manual(values = c("coral1", "blue4")) +
+    labs(
+      x = NULL,
+      y = str_c("delta (by ", i + 1, ")"),
+      color = NULL
+    ) +
+    theme(
+      legend.key.width = unit(0.6, "cm"),
+      legend.position = "bottom",
+      axis.text.x = element_text(
+        angle = 45, vjust = 1, hjust = 1, color = "black"
+      ),
+      legend.text = element_text(size = 10),
+      axis.text.y = element_text(color = "black")
+    )
+
+  # Save plot temporarily
+  img_path <- tempfile(fileext = ".png")
+
+  ggsave(
+    img_path,
+    plot = p,
+    width = 12,
+    height = 7,
+    dpi = 180,
+    bg = "white"
+  )
+
+  # Convert to embedded HTML image
+  img_html <- sprintf(
+    '<div style="text-align: center;">
+       <h4>Reference year: %s</h4>
+       <img src="%s" style="max-height: 600px; max-width: 100%%; width: auto;">
+     </div>',
+    i,
+    knitr::image_uri(img_path)
+  )
+
+  tibble::tibble(img = img_html)
+})
+
+
+# Display gallery
+DT::datatable(
+  gallery,
+  escape = FALSE,
+  rownames = FALSE,
+  colnames = "",
+  width = "100%",
+  options = list(
+    pageLength = 1,
+    lengthChange = FALSE,
+    searching = FALSE,
+    ordering = FALSE,
+    info = FALSE,
+    pagingType = "simple",
+    dom = "tp"
+  )
+)
+```
+
+
+
+На диаграммах для каждой когорты (публикаций, вышедших в году X) показано относительное изменение числа цитирований, полученных всеми статьями когорты в году Y, по сравнению с базовым годом (X+1). График показывает, насколько тренды цитирования мировых и российских публикаций близки или расходятся.
+
+
+</details>
+
+***
+
+<details>
+<summary>**Цитирование российских публикаций учеными "недружественных" и "дружественных/нейтральных" стран**</summary>
+
+
+Число цитирований российских публикаций в статьях авторов из разных групп стран, динамика по годам.
+
+
+```{r}
+cases <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/малый рнф кати д/07-12-2026 прошлые новые доделки/отчет по гранту/additional-files-to-load/cases-domain-cohort.csv")
+
+img_dir <- "C:/Users/Arthur Pecherskikh/Desktop/работа в циано/малый рнф кати д/07-12-2026 прошлые новые доделки/отчет по гранту/additional-files-to-load/imgs-for-cases"
+
+cases %>% 
+  mutate(
+    img_path = file.path(img_dir, paste0("p", id, ".png")),
+    img = vapply(img_path, function(x) {
+      if (!file.exists(x)) return("Image not found")
+
+      sprintf(
+        '<div style="text-align: center;">
+           <img src="%s" style="max-height: 350px; max-width: 100%%;">
+         </div>',
+        knitr::image_uri(x)
+      )
+    }, character(1))) %>% 
+  arrange(our_domain) %>% 
+  select(img, cited_year, our_domain) %>% 
+  DT::datatable(
+    escape = FALSE,
+    rownames = NULL,
+    colnames = NULL,
+    options = list(
+      pageLength = 1,
+      lengthMenu = c(1, 5),
+      dom = 'fpt',
+      
+      language = list(
+        search = "",
+        searchPlaceholder = "domain/cohort search"
+      ),
+      
+      columnDefs = list(
+        list(
+          targets = c(1, 2),
+          visible = FALSE,
+          searchable = TRUE
+        )
+      )
+    )
+  )
+```
+
+
+
+В качестве российских публикаций учтены статьи, опубликованные в зарубежных журналах, где лидирующий автор (первый или ответственный) аффилирован с российской организацией.
+
+Цитирующие публикации отнесены к группе стран по аффилиациям лидирующих авторов (первый и ответственный) по правилу: если хотя бы один из авторов из России, публикация считается российской; если российских авторов нет, и хотя бы один - из "недружественной" страны - публикация относится к этой группе; остальные публикации относятся к группе "дружественные/нейтральные".
+
+
+
+</details>
+
+***
+
+<details>
+<summary>**Есть ли статистически значимое падение цитирований российских статей публикациями из недружественных стран?**</summary>
+
+
+Модель включает цитирования за 2019–2025 годы российских публикаций 2015–2017 годов, в которых первый или ответственный автор имеет российскую аффилиацию. Единица анализа - цитируемая публикация × группа стран × год. 
+
+Коэффициент DiD показывает изменение среднего годового числа цитирований одной публикации из "недружественных" стран после 2022 года относительно изменения цитирований из "дружественных" и нейтральных стран.
+
+Значение −0,39 означает, что публикация стала получать из "недружественных" стран в среднем на 0,39 цитирования в год меньше, чем получила бы, если бы ее цитирования менялись так же, как в группе сравнения.
+
+
+
+```{r}
+fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/малый рнф кати д/07-12-2026 прошлые новые доделки/отчет по гранту/additional-files-to-load/model1-res.csv") %>% 
+  as_tibble(.name_repair = "universal") %>% 
+  gt() %>% 
+  #tab_header(
+  #  title = 'Таблица 1.'
+  #) %>%
+  cols_label(
+    col1 = "",
+    col2 = ""
+  ) |>
+  tab_spanner(
+    label = 'Изменение цитируемости со стороны "недружественных" относительно "дружественных/нейтральных" стран методом разностей разностей (difference-in-difference, DiD), оценка объединенной модели.',
+    columns = c(col1, col2)
+  )
+```
+
+
+
+Результаты модели с оценкой различий между научными областями представлены в следующей таблице.
+
+
+
+```{r}
+fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/малый рнф кати д/07-12-2026 прошлые новые доделки/отчет по гранту/additional-files-to-load/model2-res.csv") %>% 
+  as_tibble(.name_repair = "universal") %>% 
+  gt() %>% 
+  #tab_header(
+  #  title = 'Таблица 2. Изменение цитируемости со стороны "недружественных" относительно "дружественных/нейтральных" стран методом разностей разностей (difference-in-difference, DiD), оценка по отдельным областям.'
+  #) %>%
+  cols_label(
+    col1 = "",
+    col2 = ""
+  ) %>% 
+  tab_spanner(
+    label = 'Изменение цитируемости со стороны "недружественных" относительно "дружественных/нейтральных" стран методом разностей разностей (difference-in-difference, DiD), оценка по отдельным областям',
+    columns = c(col1, col2)
+  )
+```
+
+
+
+
+
+</details>
+
+***
+
+<details>
+<summary>**Тематическая направленность публикаций, цитирующих российские статьи - доля работ о России**</summary>
+
+
+Доля цитирующих публикаций, тематически связанных с Россией, динамика для каждой когорты цитируемых статей
+
+```{r, fig.align='center'}
+machines <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/малый рнф кати д/07-12-2026 прошлые новые доделки/llm-разметка/llm-classification-task/machine-classification.csv")
+humans1 <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/малый рнф кати д/07-12-2026 прошлые новые доделки/llm-разметка/llm-classification-task/round1-humans.csv")
+humans2 <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/малый рнф кати д/07-12-2026 прошлые новые доделки/llm-разметка/llm-classification-task/round2-humans.csv")
+ps.citers <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/малый рнф кати д/07-12-2026 прошлые новые доделки/llm-разметка/llm-classification-task/PS-citers.csv")
+
+theme_mine <- theme_bw() +
+  theme(axis.title = element_text(color = "black", size = 15, face = 'bold'),
+        axis.title.y = ggtext::element_markdown(color = "black", size = 15),
+        axis.text.y = element_text(color = "black", size = 10),
+        axis.text.x = element_text(angle = 90, vjust = 0, size = 13, color = "black"),
+        
+        legend.text = element_text(color = "black", size = 15),
+        
+        legend.key.size = unit(0.5, "cm"),
+        legend.position = "bottom",
+        
+        strip.text = element_text(face = "bold", color = "black", size = 15),
+        panel.grid.minor = element_blank(),
+        panel.grid.major.x = element_line(color = "grey90", linetype = "dashed"),
+        
+        panel.grid.major.y = element_line(color = "grey92"),
+        panel.border = element_rect(color = "grey80", fill = NA, linewidth = 0.7),
+        panel.spacing = unit(0.8, "lines"))
+
+ps.citers %>% 
+  select(year_cited.eid, eid,
+         coverDate,
+         is_russ_journal.f,
+         status.correspond) %>% 
+  
+  left_join(machines %>% 
+  select(eid, russia.qwen, russia.luna, russia.haiku) %>% 
+  mutate(russia.qwen = ifelse(russia.qwen == "Yes", 1, 0),
+         russia.luna = ifelse(russia.luna == "Yes", 1, 0),
+         russia.haiku = ifelse(russia.haiku == "Yes", 1, 0)) %>% 
+  mutate(score = russia.qwen + russia.luna + russia.haiku) %>%
+  mutate(is_about_russia.f = ifelse(score >= 2,
+                                    "about Russia",
+                                    "not about Russia")) %>% 
+  select(eid, is_about_russia.f)) %>% 
+  filter(is_russ_journal.f == 0) %>% ## %>% nrow() ## 5,546 --> 5,107
+  mutate(year = str_extract(coverDate, "[[:digit:]][[:digit:]][[:digit:]][[:digit:]]")) %>% 
+  filter(status.correspond != "Russian") %>% ## nrow() ## 5,107 --> 4,161
+  filter(year >= year_cited.eid) %>% ## nrow() ## 4,158
+  count(year_cited.eid, year, status.correspond, is_about_russia.f) %>% 
+  group_by(year_cited.eid, year, status.correspond) %>% 
+  mutate(total = sum(n)) %>% 
+  ungroup() %>% 
+  mutate(share = n/total * 100) %>% 
+  
+  ggplot(aes(year, share, fill = is_about_russia.f, group = is_about_russia.f)) +
+  geom_bar(stat = 'identity') +
+  facet_grid(rows = vars(year_cited.eid), cols = vars(status.correspond)) +
+  
+  geom_hline(yintercept = 50, linetype = "dashed", color = "black", alpha = 0.4) +
+  geom_hline(yintercept = 25, linetype = "dashed", color = "black", alpha = 0.4) +
+  geom_hline(yintercept = 75, linetype = "dashed", color = "black", alpha = 0.4) +
+  
+  theme_bw() +
+  labs(x = NULL,
+       y = 'articles about Russia (%)',
+       fill = NULL,
+       group = NULL) +
+  scale_y_continuous(
+    breaks = c(0,25,50,75,100),                 
+    limits = c(0, NA),
+                     labels = scales::label_number(suffix = "%")) +
+  scale_fill_manual(values = c('#0072B2',
+                               '#8DA0CB')) +
+  theme_mine
+
+rm(theme_mine, ps.citers, machines, humans1, humans2)
+```
+
+
+
+На графике показана доля публикаций, посвященных России, среди статей, цитирующих российские исследования в области политической науки. Доли рассчитаны отдельно для каждого года выхода цитирующих публикаций, каждой когорты цитируемых российских статей и каждой группы стран ("недружественных" и "дружественных/нейтральных"). Тематическая принадлежность определялась на основе анализа названий, ключевых слов и аннотаций цитирующих публикаций с использованием трех языковых моделей: Qwen3.8-Flash, Claude-Haiku-5.5 и GPT-6-Luna-Pro. Надежность классификации проверялась путем оценки согласованности между двумя экспертами, между экспертами и языковыми моделями, а также между самими моделями. Для этого использовался коэффициент каппа Коэна (Cohen’s κ). Результаты проверки показали достаточно высокий уровень согласованности классификаций (см. таблицу ниже).
+
+
+```{r}
+matrix(c(c("1",	"0.852 [0.807-0.898]", "0.896 [0.857-0.935]",	"0.86 [0.816-0.905]",	"0.896 [0.857-0.935]"),
+       c(" ", "1", "0.924 [0.89-0.957]",	"0.919 [0.885-0.954]",	"0.9 [0.861-0.938]"),
+       c(" ", " ", "1", "0.948 [0.92-0.976]",	"0.976 [0.957-0.995]"),
+       c(" ", " ", " ", "1", "0.924 [0.89-0.957]"),
+       c(" ", " ", " ", " ", "1")
+), 5) %>% 
+  t() %>% 
+  data.frame() %>%
+  `colnames<-`(c("human A", "human K",	"qwen", "luna", "haiku")) %>% 
+  `rownames<-`(c("human A", "human K",	"qwen", "luna", "haiku")) %>% 
+  kable() %>% 
+  kable_styling(full_width = F)
+```
+
+
+</details>
+
+***
+
+<details>
+<summary>**Выводы**</summary>
+
+После 2022 года российские публикации стали получать из "недружественных" стран в среднем примерно на 0,4 цитирования в год меньше, чем следовало бы при динамике в группе сравнения (цитирования из "дружественных/нейтральных" стран).
+
+Эффект статистически значим не во всех восьми областях из рассмотренных (незначим в экономике и политологии). В областях, где эффект значим, его размер заметно различается.
+
+Результат относится к статьям в зарубежных журналах с российским первым или ответственным автором.
+
+Оценка в основном, но не всегда устойчива к альтернативным определениям выборки и спецификациям модели, в части проверок она уменьшается или теряет значимость.
+
+Результат не говорит напрямую о причинах разрыва в цитированиях, моральное осуждение это одно из возможных объяснений.
+
+
+
+</details>
+
+***
+
+### Foreign language sources cited in Russia
+
+
+> **<...> (2027). In what languages is the cited literature in Russian journals? A decade of change, disciplinary differences, and the unfulfilled turn to the East (in Russ.). Sociologia Nauki I Tehnologij-Sociology of Science and Technology, XX(X), XXX-XXX.**
+
+
+**Abstract**<br>
+This article is a brief response to the recent estimates of the linguistic diversity of the cited references, primarily based on the taken-for-granted academic citation and indexing databases, Web of Science and OpenAlex. Using the unique dataset of approximately 170 thousand articles published between 2016 and 2026 in 277 Russian journals, we show the discrepancies in the coverage of OpenAlex in terms of data presence and linguistic attributions. Our corpus provides a more reliable estimate of the share of English-language citations in Russian articles: within the past decade, it grew from 44% to 60%. The growth in average length of reference sections during the covered period is also due the extended usage of English-language sources. Not unexpectedly, the mean share of English references correlates with the “levels” (quality rankings) of analyzed journals. The disciplinary differences (measured in text via 6 ОЭСР categories) are also present, putting medical and natural sciences on the upper level of reliance on English-language sources, and social sciences and humanities being at the bottom (with the mean share of English references being stable throughout the last 5 years in each “level”). Finally, we demonstrate that these linguistic trends may serve as an evidence of changes happening in both organization and content of Russian science. Although the absolute number of references to Chinese and Ukrainian sources is negligible when compared to English and Russian, these two languages swapped their relative positions in the corpus. As a result of a decade, the total number of references to sources written in Ukrainian decreased by 4.2 times, while the number of references to sources in Chinese grew by 6 times. The “Eastern turn” of Russian science, explicit in international collaborations patterns, is visible even in this piece of evidence, although further linguistic investigations are needed.
+
+
+
+Click the buttons below to explore specific pieces of evidence from the article.
+
+
+
+<details>
+<summary>**1 -- General dynamics: Crude vs. share**</summary>
+
+
+The graphs below show the language composition of references in articles from 277 Russian scientific journals:
+
+  1. Total number of cited sources in the collected corpus, broken down by language.
+  2. Proportions of languages within the total number of cited sources
+
+Keys:
+
+  - en – English
+  - ru – Russian
+  - other – other languages
+  - no consensus – citations for which three algorithms proposed different solutions
+
+
+```{r, message=F, warning=F}
+d1 <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/цитирования в российских журналах/closing-analysis/pictures-f/figure1-data.csv")
+
+p1.1 <- d1 %>% 
+  ggplot(aes(year.citing.pub, n, fill = consensus2,
+             text = str_c("<b>Year: </b>", year.citing.pub, "\n",
+                          "<b><i>N</i> cited references: </b>", n, "\n",
+                          "<b>Language group: </b>", consensus2, "\n"))) +
+  geom_bar(stat = "identity", alpha = 0.7) +
+  labs(fill = NULL,
+       title = "Language composition of references - crude",
+       x = NULL, y = "<i>N</i> cited references") +
+  scale_fill_manual(values = c("#0d7d87", "#4a2377", "#8cc5e3", "#f55f74")) +
+  scale_x_continuous(breaks = seq(2016,2025,3)) +
+  scale_y_continuous(breaks = seq(0,400000,50000)) +
+  geom_hline(yintercept = 150000,
+             color = "black",
+             linetype = "dashed",
+             size = 0.5) +
+  theme_minimal() +
+  theme(axis.title.y = ggtext::element_markdown(),
+        axis.title = element_text(size = 14),
+        legend.key.size = unit(0.7, "cm"),
+        plot.title = element_text(face = "bold", size = 14),
+        axis.text = element_text(color = "black", size = 14),
+        legend.text = element_text(size = 14))
+
+p1.1 %>% 
+  ggplotly(tooltip = "text") #%>% 
+
+```
+
+
+```{r}
+p1.2 <- d1 %>% 
+  group_by(year.citing.pub) %>% 
+  mutate(total = sum(n)) %>% 
+  ungroup() %>% 
+  mutate(share = n/total) %>% 
+  mutate(share = share * 100) %>% 
+  ggplot(aes(year.citing.pub, share, fill = consensus2,
+             text = str_c("<b>Year: </b>", year.citing.pub, "\n",
+                          "<b>% cited references: </b>", round(share, 3), "\n",
+                          "<b>Language group: </b>", consensus2, "\n"))) +
+  geom_bar(stat = "identity", alpha = 0.7) +
+  labs(fill = NULL,
+       title = "Language composition of references - share",
+       x = NULL, y = "% cited references") +
+  scale_fill_manual(values = c("#0d7d87", "#4a2377", "#8cc5e3", "#f55f74")) +
+  scale_x_continuous(breaks = seq(2016,2025,3)) +
+  scale_y_continuous(breaks = seq(0,100,10)) +
+  geom_hline(yintercept = 50,
+             color = "black",
+             linetype = "dashed",
+             size = 0.5) +
+  geom_hline(yintercept = 40,
+             color = "black",
+             linetype = "dashed",
+             size = 0.5) +
+  geom_hline(yintercept = 30,
+             color = "black",
+             linetype = "dashed",
+             size = 0.5) +
+  geom_hline(yintercept = 60,
+             color = "black",
+             linetype = "dashed",
+             size = 0.5) +
+  theme_minimal() +
+  theme(axis.title = element_text(size = 14),
+        plot.title = element_text(face = "bold", size = 14),
+        legend.key.size = unit(0.7, "cm"),
+        axis.text = element_text(color = "black", size = 14),
+        legend.text = element_text(size = 14))
+
+p1.2 %>% 
+  ggplotly(tooltip = "text")
+```
+
+</details>
+
+***
+
+<details>
+
+<summary>**2 -- Languages beyond Russian and English**</summary>
+
+
+The graphs below show the trends in the number of works cited in bibliographies that are written in languages other than English or Russian, absolute and relative values:
+
+  - de – German
+  - es – Spanish
+  - fr – French
+  - it – Italian
+  - pl – Polish
+  - pt – Portuguese
+  - uk – Ukrainian
+  - vi – Vietnamese
+  - zh – Chinese
+  - bg – Bulgarian (we urge caution regarding a significant proportion of sources identified as Bulgarian-language, as automated language identification algorithms still struggle to distinguish between languages ​​that use the Cyrillic script)
+  - other – other languages
+
+
+```{r}
+d2 <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/цитирования в российских журналах/closing-analysis/pictures-f/figure2-data.csv")
+
+p2.1 <- d2 %>% 
+  ggplot(aes(year.citing.pub, n,
+             fill = consensus2,
+             text = str_c("<b>Year: </b>", year.citing.pub, "\n",
+                          "<b><i>N</i> cited references: </b>", n, "\n",
+                          "<b>Language group: </b>", consensus2, "\n"))) +
+  geom_bar(stat = "identity") +
+  labs(fill = NULL,
+       title = "Non-mainstream languages - crude",
+       x = NULL, y = "<i>N</i> cited references") +
+  scale_fill_manual(values = c(
+    "#E69F00", "#56B4E9", "#009E73", "#F0E442", 
+    "#0072B2", "#999999", "#CC79A7",
+    "#D55E00",
+    "#4F2D7F", "#E41A1C", "#377EB8"
+  )) +
+  scale_x_continuous(breaks = seq(2016,2025,3)) +
+  scale_y_continuous(breaks = seq(0,6000,1000)) +
+  theme_minimal() +
+  theme(axis.title = element_text(size = 14),
+        plot.title = element_text(face = "bold", size = 14),
+        axis.title.y = ggtext::element_markdown(),
+        #legend.key.size = unit(0.7, "cm"),
+        axis.text = element_text(color = "black", size = 14)#,
+        #legend.text = element_text(size = 16)
+        )
+
+p2.1 %>% 
+  ggplotly(tooltip = "text")
+```
+
+
+
+```{r}
+p2.2 <- d2 %>% 
+  group_by(year.citing.pub) %>% 
+  mutate(total = sum(n)) %>% 
+  ungroup() %>% 
+  mutate(share = n/total) %>% 
+  mutate(share = share * 100) %>% 
+  ggplot(aes(year.citing.pub, share, fill = consensus2,
+             text = str_c("<b>Year: </b>", year.citing.pub, "\n",
+                          "<b>% cited references: </b>", round(share, 3), "\n",
+                          "<b>Language group: </b>", consensus2, "\n"))) +
+  geom_bar(stat = "identity") +
+  labs(fill = NULL,
+       title = "Non-mainstram languages - share",
+       x = NULL, y = "% cited references") +
+  
+  
+  scale_fill_manual(values = c(
+    "#E69F00", "#56B4E9", "#009E73", "#F0E442", 
+    "#0072B2", "#999999", "#CC79A7",
+    "#D55E00",
+    "#4F2D7F", "#E41A1C", "#377EB8")) +
+  
+  scale_x_continuous(breaks = seq(2016,2025,3)) +
+  scale_y_continuous(breaks = seq(0,100,10)) + 
+  theme_minimal() +
+  theme(axis.title = element_text(size = 14),
+        plot.title = element_text(size = 14, face = "bold"),
+        #legend.key.size = unit(0.7, "cm"),
+        axis.text = element_text(color = "black", size = 14)#,
+        #legend.text = element_text(size = 16)
+        )
+
+
+p2.2 %>% 
+  ggplotly(tooltip = "text")
+```
+
+</details>
+
+
+***
+
+
+<details>
+<summary>**3 -- OECD vs. journals' quartiles, mean share of English references**</summary>
+
+
+The graph below shows the average percentage of references to English-language sources per article—averaged for each journal group by publication tier within the EGPNI and by field of science (calculated based on the entire dataset of articles from 2016–2025).
+
+
+
+```{r}
+d3 <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/цитирования в российских журналах/closing-analysis/pictures-f/figure3-data.csv")
+
+d3 %>%
+  group_by(oecd.field, indexed.егпни.уровень) %>%
+  summarise(mean.eng = mean(mean.eng)) %>%
+  mutate(oecd.field = str_replace_all(oecd.field, "_", " ")) %>% 
+  mutate(indexed.егпни.уровень = str_replace_all(indexed.егпни.уровень,
+                                                 "нет",
+                                                 "no")) %>% 
+  ggplot(aes(indexed.егпни.уровень, oecd.field, fill = mean.eng)) +
+  geom_tile(
+    color = "white",
+    linewidth = 0.3
+  ) +
+  coord_fixed() +
+  
+  geom_text(aes(label = round(mean.eng*100, 1)),
+            color = "black",
+            size = 5) +
+  scale_fill_gradient(low = "lightblue",
+                      high = "coral1") +
+  scale_x_discrete(limits = rev) +
+  theme_bw() +
+  labs(y = NULL, x = "<i>ЕГПНИ</i> quartile", fill = "% en") +
+  theme(axis.title = element_text(size = 16),
+        legend.title = element_text(color = "black", size = 16),
+        axis.text = element_text(color = "black", size = 14),
+        axis.title.x = ggtext::element_markdown()
+        )
+```
+
+</details>
+
+***
+
+<details>
+<summary>**4 -- OECD vs. journals' quartiles, mean share of English references, dynamics**</summary>
+
+
+The graph below shows the year-by-year trends for the average proportion of references to English-language sources in bibliographies per article, by journal tier in the EGPNI and field of science.
+
+
+```{r}
+d4 <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/цитирования в российских журналах/closing-analysis/pictures-f/figure4-data.csv")
+
+p4 <- d4 %>% 
+  group_by(oecd.field, indexed.егпни.уровень, year.citing.pub) %>% 
+  summarise(mean.en = mean(mean.eng), .groups = "drop") %>% 
+  mutate(oecd.field = str_replace_all(oecd.field, "_", " ")) %>% 
+  mutate(indexed.егпни.уровень = str_replace_all(indexed.егпни.уровень,
+                                                 "нет",
+                                                 "no")) %>% 
+  mutate(text = paste0(
+    "<b>Year:</b> ", year.citing.pub, "<br>",
+    "<b>Mean share of references to English-language sources:</b> ", round(mean.en, 2), "<br>",
+    "<b><i>ЕГПНИ</i> level:</b> ", indexed.егпни.уровень, "<br>",
+    "<b>OECD topic:</b> ", oecd.field
+  )) %>% 
+  ggplot(aes(year.citing.pub, mean.en,
+             color = as.character(indexed.егпни.уровень))) +
+  geom_point(aes(text = text), size = 0.001) +          # text only here
+  geom_line(linewidth = 1.1,                            # linewidth, not size
+            aes(linetype = as.character(indexed.егпни.уровень))) +
+  facet_wrap(~oecd.field) +
+  labs(color = "уровень ЕГПНИ",
+       linetype = "уровень ЕГПНИ",
+       y = "% en",
+       x = NULL) +
+  scale_x_continuous(breaks = seq(2016, 2025, 2)) +
+  theme_bw() +
+  theme(axis.title = element_text(size = 9),
+        legend.position = "none",
+        strip.text = element_text(size = 8),
+        axis.text = element_text(color = "black", size = 9))
+
+ggplotly(p4, tooltip = "text")
+```
+
+</details>
+
+***
+
+<details>
+<summary>**5 -- detailed journals' dynamics, mean share of English references, dynamics**</summary>
+
+The graph below shows the per-journal dynamics of average proportion of references to English-language sources in journal bibliographies per article, by scientific field. Each line represents a single journal. Colors indicate the distinction between journals in the top-level GRNTI category and all others.
+
+
+```{r}
+d5 <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/цитирования в российских журналах/closing-analysis/pictures-f/figure5-data.csv")
+
+p5 <- d5 %>% 
+  mutate(indexed.егпни.уровень2 = ifelse(indexed.егпни.уровень %in% c("1"),
+                                         "1",
+                                         "2,3,4,нет")) %>% 
+  mutate(oecd.field = str_replace_all(oecd.field, "_", " ")) %>%
+  mutate(indexed.егпни.уровень = str_replace_all(indexed.егпни.уровень,
+                                                 "нет",
+                                                 "no")) %>% 
+  mutate(text = paste0(
+    "<b>Journal name: </b> ", journal_name, "<br>",
+    "<b>Year:</b> ", year.citing.pub, "<br>",
+    "<b>Mean share of references to English-language sources: </b> ", round(mean.eng, 2), "<br>",
+    "<b><i>ЕГПНИ</i> level: </b> ", indexed.егпни.уровень, "<br>"
+  )) %>% 
+  ggplot(aes(year.citing.pub, mean.eng, group = journal_name,
+             color = indexed.егпни.уровень2,
+             text = text
+  )) +
+  geom_line(size = 0.5) +
+  facet_wrap(~oecd.field) +
+  scale_color_manual(values = c("coral1", "grey")) +
+  labs(color = "<i>ЕГПНИ<i>",
+       y = "% en",
+       x = NULL) +
+  #theme_minimal() +
+  scale_x_continuous(breaks = seq(2016,2025,2)#,
+                     #labels = scales::label_number()
+  ) +
+  theme_bw() +
+  theme(axis.title = element_text(size = 9),
+        legend.position = "none",
+        strip.text = element_text(size = 8),
+        axis.text = element_text(color = "black", size = 9))
+
+
+p5 %>% 
+  ggplotly(tooltip = "text")
+```
+
+
+</details>
+
+***
+
+
+### Foreign language sources cited in Russia (ru)
+
+> **<...> (2026). Литературу на каких языках цитируют ученые в российских журналах? Десятилетняя динамика, дисциплинарные различия и неслучившийся поворот к Востоку. Социология науки и технологий, XX(X), XXX-XXX.**
+
+
+**Аннотация**<br>
+Международные базы данных о научных публикациях, вроде Web of Science, Scopus и OpenAlex, являются незаменимыми источниками для исследователей науки, однако, плохо приспособленными для получения точных локальных оценок в неанглоязычных странах. В статье предлагается исследование одного аспекта научной периодики, – языковой композиции использованных в публикациях источников, – на материалах собранной авторами базы, включащей данные о литературе, процитированной в 170 тысячах публикаций, опубликованных в 277 российских журналах в период 2016-2025 годов. Текст начинается с описаний российской науки до и после 2022 года: как мы надеемся показать, язык процитированных в статьях источников предоставляет одно из важных свидетельств о происходящем в российской науке сегодня. В методологической части подробно описаны сложности, с которыми столкнется любой исследователь языка научной литературы, а также описаны лучшие практики для их преодоления (самостоятельный сбор данных, парсинг библиографий, учет эксплицитных языковых маркеров, автоматическое определение языка с помощью ряда алгритмов). Результаты анализа более 3,7 млн. процитированных источников показывают, что российская наука остается двуязычной, причем доля англоязычных источников за десятилетие выросла с 44% до 60%. Среди прочих языков, примечательна перемена мест между процитированными источниками на украинском (сокращение в 4.2 раза) и китайском языках (рост в 6 раз), – однако, незаметная на фоне гегемонии русского и английского языков в абсолютных числах. Наконец, в тексте показано, что средняя доля англоязычных источников в течение последних 10 лет росла независимо от уровня журнала в ЕГПНИ и области науки, хотя между конкретными значениями в этих группах и наблюдаются различия.
+
+
+Нажмите на кнопки ниже, чтобы ознакомиться с конкретными элементами статьи.
+
+
+<details>
+<summary>**0 -- Методология**</summary>
+
+<br>
+**В поисках источника данных**
+<br>
+
+Определяющим фактором для результатов всякого наукометрического исследования является выбор источника данных. Типичным шагом было бы обратиться к существующим БД о научных публикациях, – например, международным Web of Science, Scopus и OpenAlex, или отечественному РИНЦ. В нашем случае, однако, каждая из названных БД имеет свои ограничения. Так, РИНЦ (наиболее широко покрывающий российскую научную периодику: как «лучшие», так и «худшие», с точки зрения разнообразных показателей качества, ее проявления) предоставляет сведения о списках цитируемой литературы в публикациях таким образом, что масштабный сбор таких данных для обычного пользователя невозможен (или весьма дорогостоящ). Далее, Web of Science и Scopus, неоднократно использованные в исследованиях российской науки, ныне недоступны для российских пользователей (за отдельными исключениями). Также немаловажно, что эти БД представляют лишь «лучшую» часть российской науки, и полученные на их основе оценки могут быть смещенными [Moed, Markusova, Akoev, 2018]. В этих условиях OpenAlex, масштабная БД, развивающаяся по принципам «открытой науки», начинает пользоваться популярностью среди российских исследователей науки [см. н. Мохначева, 2025; Matveeva, Ferligoj, Batagelj, 2026; см. также Редькина, 2024]. Эта же БД  используется и зарубежными учеными в исследованиях языкового разнообразия потока научных публикаций [Pradier, Céspedes, Larivière, 2026]. Тем не менее, OpenAlex известен низким качеством метаданных, в частности – данных об аффилиациях исследователей, а также некорректной языковой атрибуцией текстов [Céspedes et al., 2025; Zheng et al., 2025]. По одной из оценок, в этой БД содержится порядка 4 миллионов русскоязычных работ, определенных системой в качестве англоязычных [Céspedes et al., 2025, p. 5]. Ошибки могут закрадываться по ряду причин, например, из-за использования в OpenAlex лишь англоязычных метаданных статей, вышедших на русском языке в российских журналах. Для ответа на поставленные нами эмпирические вопросы подобные неопределенности критичны.
+
+
+Другой возможной стратегией сбора списков литературы в статьях является обращение непосредственно к сайтам журналов. Это трудоемкая работа, требующая настройки скриптов для парсинга данных для каждого вебсайта с уникальной версткой, выполнима для тех случаев, когда журнальный сайт публикует списки источников для каждой статьи, непосредственно вместе с другими метаданными статьи. В тех случаях, когда библиографии доступны лишь в прилагаемых pdf-документах, процесс значительно удлиняется, т.к. появляется необходимость собрать эти файлы и изъять из них разделенные библиографические записи.
+
+
+Мы остановились на сборе данных о публикациях, опубликованных в журналах, чьи сайты поддерживаются двумя крупными отечественными редакционно-издательскими системами: «Элпаб» и «Эко-Вектор». Они осуществляют подготовку, издание и продвижение сотен российских научных журналов, и, что важно для наших целей, высококачественно и унифицированно представляют метаданные публикаций на журнальных сайтах. Унифицированность верстки веб-страниц журналов здесь является важным критерием, – она позволяет безболезненно собрать сведения о составах библиографий в тысячах статей.
+
+
+На момент сбора данных (август 2026 года) «Элпаб» поддерживал 596 сайтов российских журналов, из которых 180 выходили на протяжении всего периода с 2016 по 2025 год и имели архивные выпуски за соответствующие годы. Для «Эко-Вектора», где всего на момент сбора данных было представлено 673 издания, под аналогичные критерии попало 100 журналов. Три журнала из 280 изданий с охватом за нужный период были удалены из рассмотрения по причине большой неполноты их данных на сайтах, остальные 277 журналов вошли в анализируемую группу. Для них были собраны метаданные выходивших в них в 2016-2025 годах публикаций и списки процитированных источников в них. Объем собранных данных составил 173,738 публикаций, на которые приходилось 3,704,541 процитированных источников. Среди включенных в исследование 277 изданий более половины издается университетами (порядка 50%) и подразделениями РАН (9%), остающиеся издатели, – исследовательские центры и институты, академии, профессиональные организации, частные лица (в нашем массиве шесть журналов с таким типом издателей, по данным РИНЦ).
+
+
+Для оценки наполненности выбранных сайтов платформ «Элпаб» и «Эко-Вектор» и получения наукометрических характеристик выбранных журналов, данные были обогащены информацией из БД РИНЦ. Для каждого журнала были собраны сведения о тематиках ГРНТИ и приписанных областях науки по классификатору ОЭСР (OECD),  а также публикационные показатели журнала (число статей в РИНЦ, двухлетние импакт-факторы, среднее число ссылок в списках цитируемой литературы, и проч. динамические показатели, за 2016-2025 годы), и сведения об уровне журнала в перечне ЕГПНИ.
+
+
+Среди прочего нас интересовало, как различаются характеристики языкового состава списков процитированных источников в разных областях науки. Мы провели сравнение для шести широких областей науки (первый уровень классификатора областей науки ОЭСР). Именно для этой задачи использовались области науки по классификатору ОЭСР, приписанные каждому журналу в РИНЦ. Один журнал может быть отнесен в РИНЦ сразу к нескольким кодам ОЭСР, однако в нашем массиве каждая из широких областей в большинстве своем наполнена журналами, которые отнесены только к ней (Таблица 1). Обратим лишь внимание на сильное пересечение групп журналов, отнесенных к «Общественным» и «Гуманитарным» наукам – это стоит учитывать при интерпретации результатов.
+
+
+
+```{r}
+data.frame(` ` = c("Natural", "Medical", "Humanit", "Social",
+                          "Agricult", "Engineer"),
+           `Natural` = c("58", "", "", "", "", ""),
+           `Medical` = c("17", "133", "", "", "", ""),
+           `Humanit` = c("3", "2", "39", "", "", ""),
+           `Social` = c("6", "5", "22", "79", "", ""),
+           `Agricult` = c("6", "0", "0", "2", "15", ""),
+           `Engineer` = c("22", "5", "3", "5", "1", "41")) %>% 
+  `colnames<-`(c(" ", "Natural", "Medical", "Humanit", "Social", "Agricult", "Engineer")) %>% 
+  kable(escape = F,
+        caption = "<b>Таблица 1.</b> Пересечения рубрик OECD в собранных 277 журналах") %>% 
+  kable_paper(full_width = F)
+```
+
+
+
+Также важно учитывать, что в собранном нами массиве часть статей написана не на русском языке, хотя подавляющее большинство – именно на русском. Судя по значениям поля «язык публикаций» на страницах журналов в РИНЦ, лишь 69 из 277 изданий принимают рукописи исключительно на русском языке, остальные готовы публиковать статьи и на других языках. Мы приняли решение не исключать из анализа статьи, написанные на других языках (не русском), так как все они – публикации в российских журналах.
+
+
+**Определение языка цитируемых публикаций**
+<br>
+
+Полученные нами десятки тысяч библиографий, пусть и разделенные на отдельные цитирования благодаря верстке сайтов «Элпаба» и «Эко-Вектора», представляли собой «сырые» тексты, в которых, кроме названия публикаций, появлялись и фамилии авторов, и год и место публикации, и их всевозможные цифровые идентификаторы. Мы подготовили эти тексты для дальнейшей языковой идентификации с помощью инструмента для парсинга библиографий AnyStyle [https://github.com/inukshuk/anystyle, дата обращения: 23.09.2026]. В тех случаях, где AnyStyle предлагал в качестве названия публикации слишком короткие и/или слишком частотные тексты, мы заменяли предложенные алгоритмом варианты названий публикаций на те, что получали сами с помощью минимальной очистки первоначальных текстов цитирований (удаление DOI, ссылок, чисел, лишней пунктуации). Из каждого «сырого» цитирования с помощью регулярных выражений и простых эвристик были извлечены идентификаторы DOI и годы публикаций (здесь регулярные выражения справлялись лучше, чем AnyStyle). Те цитирования, для которых год остался неопределен (66,676, т.е. 1.76% от всех собранных элементов библиографий), были помечены как «не-ссылки» (здесь могли быть ссылки на электронные ресурсы и патенты, указания архивов, примечания к тексту, и т.д.), и далее в анализе не использовались.
+
+
+Непосредственное определение языка процитированных источников состояло из двух этапов. Первый заимствован из недавней работы о цитируемых источниках в англоязычных статьях [Saier, Färber, Tsereteli, 2022], – ее авторы автоматически выявляли в библиографических ссылках эксплицитные обозначения языка, прежде всего, – конструкции вида “in <Language>”. Этот шаг позволяет корректно атрибутировать в том числе и те работы, которые опубликованы на одном языке, но описание которых в списке литературы приведено на другом языке. Всего на данном этапе удалось идентифицировать язык 140,331 процитированного источника (3.78% от числа всех библиографических ссылок). Оказалось, что эксплицитные маркеры языка значительно уточняют наши оценки присутствия разных языков в списках процитированных источников. В частности, этот шаг позволяет найти в корпусе миноритарные языки, многие из которых не поддаются автоматической идентификации (в наших данных есть статьи на калмыцком, башкирском, ойратском, тувинском, хакасском, балкарском, якутском, бурятском, удмуртском и прочих языках).
+
+
+Мы бы хотели использовать эти источники, в корректности языковой атрибуции которых нет сомнений, для беглой иллюстрации масштаба смещений в языковой атрибуции, существующей в БД OpenAlex [Céspedes et al., 2025], популярность использования которой для наукометрических исследований растет. Из этих 140,441 источников для 27,396 нам были доступны DOI, цифровые идентификаторы публикаций, с помощью которых можно легко получить сведения о них в OpenAlex. На рисунке 1 показано, что, хотя большая часть вошедших в эту подвыборку публикаций –  в реальности русскоязычны (92.2%), лишь 5.8% этих публикаций числятся как русскоязычные в базе OpenAlex. Примечательно, что одна статья, опубликованная в 2007 году и посвященная терапии сахарного диабета, в оригинале русскоязычная, системой OpenAlex атрибутирована как написанная на Volapük, – искусственном языке, недолгое время претендовавшем на роль языка международной научной коммуникации в конце 19 века [Gordin, 2015, Ch. 4]. Такой масштаб смещений языковой атрибуции в базе OpenAlex говорит о том, что исследования, базирующиеся на ней, дают крайне неточную картину.
+
+
+```{r}
+d0 <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/цитирования в российских журналах/closing-analysis/pictures-f/figure0-data.csv")
+
+d0 %>% 
+  mutate(language1 = str_replace_all(language1,
+                                     "ru",
+                                     "ru (25,265)")) %>% 
+  mutate(language1 = str_replace_all(language1,
+                                     "en",
+                                     "en (655)")) %>% 
+  mutate(language1 = str_replace_all(language1,
+                                   "Other",
+                                   "other (1,476)")) %>% 
+  mutate(language2 = str_replace_all(language2,
+                                     "ru",
+                                     "ru (1,418)")) %>% 
+  mutate(language2 = str_replace_all(language2,
+                                     "^en$",
+                                     "en (17,034)")) %>% 
+  mutate(language2 = str_replace_all(language2,
+                                     "not found in OpenAlex",
+                                     "not found in OpenAlex\n(8,125)")) %>% 
+  mutate(language2 = str_replace_all(language2,
+                                     "no language in OpenAlex",
+                                     "no language in OpenAlex\n(92)")) %>% 
+  mutate(language2 = str_replace_all(language2,
+                                     "Other",
+                                     "other (727)")) %>% 
+  rename(`explicit language` = language1,
+         `OpenAlex language` = language2) %>% 
+  ggplot(aes(axis1 = `explicit language`,
+             axis2 = `OpenAlex language`,
+             y = freq)) +
+  geom_alluvium(aes(fill = `OpenAlex language`),
+                width = 1/3,
+                alpha = 0.75) +
+  geom_stratum(width = 1/3,
+               fill = "grey90",
+               color = "grey40") +
+  geom_text(stat = "stratum",
+            aes(label = after_stat(stratum)),
+            size = 4) +
+  scale_x_discrete(limits = c("эксплицитный\nязыковой маркер", "OpenAlex"),
+                   expand = c(.05, .05)) +
+  scale_fill_manual(values = c(`ru (1,418)`                     = "#4C72B0",
+                               `en (17,034)`                    = "coral1",
+                               `not found in OpenAlex\n(8,125)`  = "#B0B0B0",
+                               `no language in OpenAlex\n(92)`   = "#7A7A7A",
+                               `other (727)`                    = "black"),
+                    labels = c(`ru (1,418)` = "ru",
+                               `en (17,034)` = "en",
+                               `not found in OpenAlex\n(8,125)` = "not found in OpenAlex",
+                               `no language in OpenAlex\n(92)` = "no language in OpenAlex",
+                               `other (727)` = "other")) +
+  labs(y = "*N* публикаций", fill = NULL) +
+  scale_y_continuous(breaks = seq(0,27000,5000)) +
+  theme_minimal(base_size = 13) +
+  theme(axis.title.y = ggtext::element_markdown(),
+        axis.title = element_text(size = 14),
+        legend.key.size = unit(0.7, "cm"),
+        legend.text = ggtext::element_markdown(lineheight = 1.2),
+        strip.text = element_text(size = 14),
+        legend.title = element_text(color = "black", size = 14),
+        axis.text = element_text(color = "black", size = 14))
+```
+
+
+Как бы то ни было, в подавляющем большинстве процитированных источников эксплицитные языковые маркеры не указаны – описанный выше шаг для них применить невозможно. На втором этапе для таких публикаций определялся язык публикации по принципу «большинства голосов» на основании результатов применения трех алгоритмов автоматического определения языка к названиям процитированных публикаций: CLD2, CLD3 и fastText. Выбор этих инструментов обусловлен тем, что они используют различные подходы к идентификации языка текста, что позволяет снизить зависимость результата от особенностей одного алгоритма. Итоговый язык присваивался публикации в случае совпадения результатов как минимум двух из трех алгоритмов. В 124,711 случае (3.36% от всех ссылок) консенсус между алгоритмами не был получен.
+
+
+В таблице 2 представлены сводные характеристики собранных и проанализированных данных. Как можно заметить, полученное общее число цитирующих публикаций и число процитированных источников близки к показателям, получаемым при сложении показателей в РИНЦ для тех же журналов. Всего в наших данных представлено 97.99% цитирующих публикаций от числа, доступного в РИНЦ, и для 93.33% от числа цитируемых источников, доступных в РИНЦ, у нас есть языковая атрибуция. Таким образом, сбор данных с журнальных платформ обеспечил почти полный охват статей и процитированных в них источников.
+
+
+```{r}
+t2 <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/цитирования в российских журналах/closing-analysis/pictures-f/table1-data.csv") %>%
+  mutate(gr = str_remove_all(gr, "oecd\\.")) %>% 
+  mutate(gr = str_replace_all(gr, "\\_", " ")) %>% 
+  mutate(gr = str_replace_all(gr, "Total", "total:")) %>%
+  rename(` ` = gr,
+         `N статей (elibrary)` = `N статей (elibrary*)`,
+         `N ссылок (elibrary)` = `N ссылок (elibrary**)`) #%>% 
+
+#names(t2)[3] <- paste0(names(t2)[3],
+#                       footnote_marker_number(1))
+#names(t2)[4] <- paste0(names(t2)[4],
+#                       footnote_marker_number(2))
+
+t2 %>%
+  kable(escape = F,
+        caption = "<b>Таблица 2.</b> Объем собранных данных в разбивке по платформе-источнику и кодам OECD, вместе с покрытием отобранных журналов в РИНЦ") %>% 
+  kable_paper(full_width = F) %>% 
+  
+  pack_rows("Характеристика журналов по платформам:", 1, 3) %>%
+  pack_rows("Характеристика журналов по кодам OECD:", 4, 9) %>% 
+  footnote(general = "\n(1) Для расчетов показателей из РИНЦ использовались сумма значений строки “число статей в РИНЦ” за 2016-2025 годы, доступной в РИНЦ для каждого журнала, и сумма значений, получаемых из умножения строк “число статей в РИНЦ” и “среднее число ссылок в списках цитируемой литературы” за 2016-2025 годы (см. разделы “анализ публикационной активности журнала” в РИНЦ),\n(2) приводимые значения *N ссылок* не учитывают те собранные текстовые элементы, что не являются ссылками (см. текст),\n(3) значения из второй секции таблицы не складываются в значения «всего» выше, т.к. журналы могут принадлежать к разным категориям OECD.",
+           general_title = "Замечания к таблице: ",
+           footnote_as_chunk = T, title_format = c("italic", "underline"),
+           escape = T)
+```
+
+
+</details>
+
+***
+
+<details>
+<summary>**1 -- Панорамный вид массива в десятилетней динамике**</summary>
+
+На приведенных ниже графиках показано языковое распределение ссылок в статьях из 277 российских научных журналов:
+
+  - общее количество цитируемых источников в собранном корпусе с разбивкой по языкам
+  - доля языков в общем числе цитируемых источников
+
+
+Условные обозначения:
+
+  - en — английский
+  - ru — русский
+  - other — другие языки
+  - no consensus — ссылки, для которых три алгоритма предложили разные варианты классификации
+
+
+```{r}
+p1.1 <- d1 %>% 
+  ggplot(aes(year.citing.pub, n, fill = consensus2,
+             text = str_c("<b>Год: </b>", year.citing.pub, "\n",
+                          "<b><i>N</i> цитирований: </b>", n, "\n",
+                          "<b>Языковая группа: </b>", consensus2, "\n"))) +
+  geom_bar(stat = "identity", alpha = 0.7) +
+  labs(fill = NULL,
+       x = NULL, y = "<i>N</i> цитирований") +
+  scale_fill_manual(values = c("#0d7d87", "#4a2377", "#8cc5e3", "#f55f74")) +
+  scale_x_continuous(breaks = seq(2016,2025,3)) +
+  scale_y_continuous(breaks = seq(0,400000,50000)) +
+  geom_hline(yintercept = 150000,
+             color = "black",
+             linetype = "dashed",
+             size = 0.5) +
+  theme_minimal() +
+  theme(axis.title.y = ggtext::element_markdown(),
+        axis.title = element_text(size = 16),
+        legend.key.size = unit(0.7, "cm"),
+        axis.text = element_text(color = "black", size = 14),
+        legend.text = element_text(size = 16))
+
+p1.1 %>% 
+  ggplotly(tooltip = "text")
+```
+
+
+
+```{r}
+p1.2 <- d1 %>% 
+  group_by(year.citing.pub) %>% 
+  mutate(total = sum(n)) %>% 
+  ungroup() %>% 
+  mutate(share = n/total) %>% 
+  mutate(share = share * 100) %>% 
+  ggplot(aes(year.citing.pub, share, fill = consensus2,
+             text = str_c("<b>Год: </b>", year.citing.pub, "\n",
+                          "<b>% цитирований: </b>", round(share, 3), "\n",
+                          "<b>Языковая группа: </b>", consensus2, "\n"))) +
+  geom_bar(stat = "identity", alpha = 0.7) +
+  labs(fill = NULL,
+       x = NULL, y = "% цитирований") +
+  scale_fill_manual(values = c("#0d7d87", "#4a2377", "#8cc5e3", "#f55f74")) +
+  scale_x_continuous(breaks = seq(2016,2025,3)) +
+  scale_y_continuous(breaks = seq(0,100,10)) +
+  geom_hline(yintercept = 50,
+             color = "black",
+             linetype = "dashed",
+             size = 0.5) +
+  geom_hline(yintercept = 40,
+             color = "black",
+             linetype = "dashed",
+             size = 0.5) +
+  geom_hline(yintercept = 30,
+             color = "black",
+             linetype = "dashed",
+             size = 0.5) +
+  geom_hline(yintercept = 60,
+             color = "black",
+             linetype = "dashed",
+             size = 0.5) +
+  theme_minimal() +
+  theme(axis.title = element_text(size = 16),
+        legend.key.size = unit(0.7, "cm"),
+        axis.text = element_text(color = "black", size = 14),
+        legend.text = element_text(size = 16))
+
+p1.2 %>% 
+  ggplotly(tooltip = "text")
+```
+
+</details>
+
+***
+
+<details>
+
+<summary>**2 -- Динамика числа цитируемых работ, написанных не на английском и не на русском языках**</summary>
+
+
+На приведенных ниже графиках показана динамика количества работ, включенных в библиографические списки и написанных на языках, отличных от английского или русского (представлены абсолютные и относительные показатели):
+
+
+  - de – немецкий
+  - es – испанский
+  - fr – французский
+  - it – итальянский
+  - pl – польский
+  - pt – португальский
+  - uk – украинский
+  - vi – вьетнамский
+  - zh – китайский
+  - bg – болгарский (к заметной доле источников, атрибутированных в качестве болгароязычных, мы призываем относиться настороженно, поскольку алгоритмы автоматической идентификации языка все еще плохо различают кириллические языки. То есть, часть из них, на самом деле, является русскоязычными.)
+  - other – другие языки
+
+
+```{r}
+d2 <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/цитирования в российских журналах/closing-analysis/pictures-f/figure2-data.csv")
+
+p2.1 <- d2 %>% 
+  ggplot(aes(year.citing.pub, n,
+             fill = consensus2,
+             text = str_c("<b>Год: </b>", year.citing.pub, "\n",
+                          "<b><i>N</i> цитирований: </b>", n, "\n",
+                          "<b>Языковая группа: </b>", consensus2, "\n"))) +
+  geom_bar(stat = "identity") +
+  labs(fill = NULL,
+       x = NULL, y = "<i>N</i> цитирований") +
+  scale_fill_manual(values = c(
+    "#E69F00", "#56B4E9", "#009E73", "#F0E442", 
+    "#0072B2", "#999999", "#CC79A7",
+    "#D55E00",
+    "#4F2D7F", "#E41A1C", "#377EB8"
+  )) +
+  scale_x_continuous(breaks = seq(2016,2025,3)) +
+  scale_y_continuous(breaks = seq(0,6000,1000)) +
+  theme_minimal() +
+  theme(axis.title = element_text(size = 16),
+        axis.title.y = ggtext::element_markdown(),
+        #legend.key.size = unit(0.7, "cm"),
+        axis.text = element_text(color = "black", size = 14)#,
+        #legend.text = element_text(size = 16)
+        )
+
+p2.1 %>% 
+  ggplotly(tooltip = "text")
+```
+
+
+
+
+```{r}
+p2.2 <- d2 %>% 
+  group_by(year.citing.pub) %>% 
+  mutate(total = sum(n)) %>% 
+  ungroup() %>% 
+  mutate(share = n/total) %>% 
+  mutate(share = share * 100) %>% 
+  ggplot(aes(year.citing.pub, share, fill = consensus2,
+             text = str_c("<b>Год: </b>", year.citing.pub, "\n",
+                          "<b>% цитирований: </b>", round(share, 3), "\n",
+                          "<b>Языковая группа: </b>", consensus2, "\n"))) +
+  geom_bar(stat = "identity") +
+  labs(fill = NULL,
+       x = NULL, y = "% цитирований") +
+  
+  
+  scale_fill_manual(values = c(
+    "#E69F00", "#56B4E9", "#009E73", "#F0E442", 
+    "#0072B2", "#999999", "#CC79A7",
+    "#D55E00",
+    "#4F2D7F", "#E41A1C", "#377EB8")) +
+  
+  scale_x_continuous(breaks = seq(2016,2025,3)) +
+  scale_y_continuous(breaks = seq(0,100,10)) + 
+  theme_minimal() +
+  theme(axis.title = element_text(size = 16),
+        #legend.key.size = unit(0.7, "cm"),
+        axis.text = element_text(color = "black", size = 14)#,
+        #legend.text = element_text(size = 16)
+        )
+
+
+p2.2 %>% 
+  ggplotly(tooltip = "text")
+```
+
+</details>
+
+***
+
+<details>
+<summary>**3 -- Тематики OECD vs. уровни ЕГПНИ vs. ср. доля англоязычных ссылок на статью в журнале**</summary>
+
+
+На графике ниже показана средняя доля ссылок на англоязычные источники в расчете на одну статью; показатели усреднены для каждой группы журналов с учетом их уровня в классификации ЕГПНИ и области науки ОЭСР (расчет выполнен на основе полного массива данных о статьях за 2016–2025 годы).
+
+
+
+```{r}
+d3 <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/цитирования в российских журналах/closing-analysis/pictures-f/figure3-data.csv")
+
+d3 %>%
+  group_by(oecd.field, indexed.егпни.уровень) %>%
+  summarise(mean.eng = mean(mean.eng)) %>%
+  mutate(oecd.field = str_replace_all(oecd.field, "_", " ")) %>% 
+  ggplot(aes(indexed.егпни.уровень, oecd.field, fill = mean.eng)) +
+  geom_tile(
+    color = "white",
+    linewidth = 0.3
+  ) +
+  coord_fixed(#ratio = 0.55
+              ) +
+  
+  geom_text(aes(label = round(mean.eng*100, 1)),
+            color = "black",
+            size = 5) +
+  scale_fill_gradient(low = "lightblue",
+                      high = "coral1") +
+  scale_x_discrete(limits = rev) +
+  theme_bw() +
+  labs(y = NULL, x = "уровень ЕГПНИ", fill = "% en") +
+  #guides(fill = guide_colourbar(barwidth = 5,
+  #                              barheight = 20,
+  #                              ticks = FALSE)) +
+  theme(axis.title = element_text(size = 16),
+        legend.title = element_text(color = "black", size = 16),
+        axis.text = element_text(color = "black", size = 14)#,
+        #legend.text = element_text(size = 14)
+        )
+```
+
+
+</details>
+
+***
+
+<details>
+<summary>**4 -- Тематики OECD vs. уровни ЕГПНИ vs. ср. доля англоязычных ссылок на статью в журнале, в динамике**</summary>
+
+На приведенном ниже графике показана динамика средней доли ссылок на англоязычные источники в библиографических списках (в расчете на одну статью) по уровням журналов в ЕГПНИ и по областям науки ОЭСР.
+
+
+```{r}
+d4 <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/цитирования в российских журналах/closing-analysis/pictures-f/figure4-data.csv")
+
+p4 <- d4 %>% 
+  group_by(oecd.field, indexed.егпни.уровень, year.citing.pub) %>% 
+  summarise(mean.en = mean(mean.eng), .groups = "drop") %>% 
+  mutate(oecd.field = str_replace_all(oecd.field, "_", " ")) %>% 
+  mutate(text = paste0(
+    "<b>Год:</b> ", year.citing.pub, "<br>",
+    "<b>Ср. доля англ. цитирований:</b> ", round(mean.en, 2), "<br>",
+    "<b>Уровень ЕГПНИ:</b> ", indexed.егпни.уровень, "<br>",
+    "<b>Тематика OECD:</b> ", oecd.field
+  )) %>% 
+  ggplot(aes(year.citing.pub, mean.en,
+             color = as.character(indexed.егпни.уровень))) +
+  geom_point(aes(text = text), size = 0.001) +          # text only here
+  geom_line(linewidth = 1.1,                            # linewidth, not size
+            aes(linetype = as.character(indexed.егпни.уровень))) +
+  facet_wrap(~oecd.field) +
+  labs(color = "уровень ЕГПНИ",
+       linetype = "уровень ЕГПНИ",
+       y = "% en",
+       x = NULL) +
+  scale_x_continuous(breaks = seq(2016, 2025, 2)) +
+  theme_bw() +
+  theme(axis.title = element_text(size = 9),
+        legend.position = "none",
+        strip.text = element_text(size = 8),
+        axis.text = element_text(color = "black", size = 9))
+
+ggplotly(p4, tooltip = "text")
+```
+
+
+</details>
+
+***
+
+<details>
+<summary>**5 -- Динамика средней доли англоязычных ссылок по журналам**</summary>
+
+
+На графике ниже представлена динамика средней доли ссылок на англоязычные источники в библиографических списках статей (в расчете на одну статью) для каждого журнала, с разбивкой по областям науки ОЭСР. Каждая линия соответствует отдельному журналу. Цветом выделено различие между журналами, относящимися к категориям верхнего уровня ГРНТИ, и всеми остальными.
+
+
+```{r}
+d5 <- fread("C:/Users/Arthur Pecherskikh/Desktop/работа в циано/цитирования в российских журналах/closing-analysis/pictures-f/figure5-data.csv")
+
+p5 <- d5 %>% 
+  mutate(indexed.егпни.уровень2 = ifelse(indexed.егпни.уровень %in% c("1"),
+                                         "1",
+                                         "2,3,4,нет")) %>% 
+  mutate(oecd.field = str_replace_all(oecd.field, "_", " ")) %>%
+  mutate(text = paste0(
+    "<b>Название журнала: </b> ", journal_name, "<br>",
+    "<b>Год:</b> ", year.citing.pub, "<br>",
+    "<b>Ср. доля англ. цитирований: </b> ", round(mean.eng, 2), "<br>",
+    "<b>Уровень ЕГПНИ: </b> ", indexed.егпни.уровень, "<br>"
+  )) %>% 
+  ggplot(aes(year.citing.pub, mean.eng, group = journal_name,
+             color = indexed.егпни.уровень2,
+             text = text
+  )) +
+  geom_line(size = 0.5) +
+  facet_wrap(~oecd.field) +
+  scale_color_manual(values = c("coral1", "grey")) +
+  labs(color = "уровень ЕГПНИ",
+       y = "% en",
+       x = NULL) +
+  #theme_minimal() +
+  scale_x_continuous(breaks = seq(2016,2025,2)#,
+                     #labels = scales::label_number()
+  ) +
+  theme_bw() +
+  theme(axis.title = element_text(size = 9),
+        legend.position = "none",
+        strip.text = element_text(size = 8),
+        axis.text = element_text(color = "black", size = 9))
+
+
+p5 %>% 
+  ggplotly(tooltip = "text")
+```
+
+
+</details>
+
+***
+
+
